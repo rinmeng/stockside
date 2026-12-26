@@ -1,0 +1,318 @@
+export async function readPageBoards() {
+  if (!window.stocksideRead) {
+    const NAME = {
+      pawn: "p",
+      knight: "n",
+      bishop: "b",
+      rook: "r",
+      queen: "q",
+      king: "k",
+    };
+    const toPlacement = (grid) =>
+      grid
+        .map((row) =>
+          row
+            .map((c) => c || "1")
+            .join("")
+            .replace(/1+/g, (ones) => String(ones.length)),
+        )
+        .join("/");
+    const emptyGrid = () => Array.from({ length: 8 }, () => Array(8).fill(""));
+    const kingsOk = (p) =>
+      (p.match(/K/g) ?? []).length === 1 && (p.match(/k/g) ?? []).length === 1;
+
+    const readLichess = (boardEl, r) => {
+      const grid = emptyGrid(),
+        size = r.width / 8;
+      for (const el of boardEl.querySelectorAll("piece")) {
+        const cls = el.classList;
+        if (
+          cls.contains("ghost") ||
+          cls.contains("fading") ||
+          cls.contains("dragging") ||
+          el.closest("#promotion-choice")
+        )
+          continue;
+        const color = cls.contains("white")
+          ? "w"
+          : cls.contains("black")
+            ? "b"
+            : null;
+        const type = Object.keys(NAME).find((n) => cls.contains(n));
+        if (!color || !type) continue;
+        const m = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px/.exec(
+          el.style.transform,
+        );
+        if (!m) return null;
+        const col = Math.round(Number(m[1]) / size),
+          row = Math.round(Number(m[2]) / size);
+        if (col < 0 || col > 7 || row < 0 || row > 7) continue;
+        grid[row][col] = color === "w" ? NAME[type].toUpperCase() : NAME[type];
+      }
+      return grid;
+    };
+
+    const readChessCom = (boardEl, flipped) => {
+      const grid = emptyGrid();
+      for (const el of boardEl.querySelectorAll(".piece")) {
+        if (
+          el.classList.contains("dragging") ||
+          el.closest(".promotion-window")
+        )
+          continue;
+        const kind = [...el.classList].find((c) => /^[wb][pnbrqk]$/.test(c));
+        const sq = [...el.classList].find((c) => /^square-[1-8][1-8]$/.test(c));
+        if (!kind || !sq) continue;
+        const file = Number(sq[7]) - 1,
+          rank = Number(sq[8]) - 1;
+        const col = flipped ? 7 - file : file,
+          row = flipped ? rank : 7 - rank;
+        grid[row][col] = kind[0] === "w" ? kind[1].toUpperCase() : kind[1];
+      }
+      return grid;
+    };
+
+    window.stocksideRead = () => {
+      const boards = [];
+      const add = (el, side, marks, grid) => {
+        const r = el.getBoundingClientRect();
+        if (r.width < 40 || r.height < 40) return;
+        const lastMove = [...marks].map((m) => {
+          const s = m.getBoundingClientRect();
+          return [
+            Math.floor(((s.left + s.width / 2 - r.left) / r.width) * 8),
+            Math.floor(((s.top + s.height / 2 - r.top) / r.height) * 8),
+          ];
+        });
+        let placement = grid ? toPlacement(grid) : null;
+        if (placement && !kingsOk(placement)) placement = null;
+        boards.push({
+          x0: r.left / innerWidth,
+          y0: r.top / innerHeight,
+          x1: r.right / innerWidth,
+          y1: r.bottom / innerHeight,
+          side,
+          lastMove,
+          placement,
+        });
+      };
+      for (const el of document.querySelectorAll(".cg-wrap")) {
+        const board = el.querySelector("cg-board") ?? el;
+        const r = board.getBoundingClientRect();
+        add(
+          board,
+          el.classList.contains("orientation-black") ? "b" : "w",
+          el.querySelectorAll("square.last-move"),
+          r.width ? readLichess(board, r) : null,
+        );
+      }
+      for (const el of document.querySelectorAll(
+        "wc-chess-board, chess-board",
+      )) {
+        const flipped = el.classList.contains("flipped");
+        add(
+          el,
+          flipped ? "b" : "w",
+          el.querySelectorAll(".highlight"),
+          readChessCom(el, flipped),
+        );
+      }
+      const sig = boards.map((b) => `${b.placement}|${b.side}`).join(",");
+      const moving = !!document.querySelector(
+        ".cg-wrap piece.anim, .cg-wrap piece.dragging," +
+          " wc-chess-board .piece.dragging, chess-board .piece.dragging",
+      );
+      return { boards, count: window.stocksideWatch?.count ?? 0, sig, moving };
+    };
+  }
+
+  if (!window.stocksideWatch) {
+    const watch = (window.stocksideWatch = { count: 0, last: 0 });
+    new MutationObserver((records) => {
+      const onBoard = (r) =>
+        (r.target.nodeType === 1 ? r.target : r.target.parentElement)?.closest(
+          ".cg-wrap, wc-chess-board, chess-board",
+        );
+      if (records.some(onBoard)) {
+        watch.count++;
+        watch.last = Date.now();
+      }
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["style", "class"],
+    });
+  }
+
+  const read = window.stocksideRead();
+  if (!read.boards.some((b) => b.placement)) {
+    const old = document.getElementById("stockside-hint");
+    if (old) {
+      old.remove();
+      await new Promise((r) => {
+        requestAnimationFrame(() => requestAnimationFrame(r));
+        setTimeout(r, 200);
+      });
+    }
+  }
+  return read;
+}
+
+export function waitInPage(count, sig) {
+  const start = Date.now();
+  let seen = count;
+  return new Promise((resolve) => {
+    const look = () => {
+      const { count: now, last } = window.stocksideWatch ?? {
+        count: seen,
+        last: 0,
+      };
+      if (
+        now !== seen &&
+        (Date.now() - last > 40 || Date.now() - start > 1500)
+      ) {
+        const read = window.stocksideRead?.();
+        if (read?.moving) {
+          if (Date.now() - start > 2000) resolve(false);
+          else setTimeout(look, 8);
+          return;
+        }
+        if (!read?.boards.some((b) => b.placement)) {
+          resolve(true);
+          return;
+        }
+        if (read.sig !== sig) {
+          document.getElementById("stockside-hint")?.remove();
+          resolve(read);
+          return;
+        }
+        seen = now;
+      }
+      if (Date.now() - start > 2000) resolve(false);
+      else setTimeout(look, 8);
+    };
+    look();
+  });
+}
+
+export function drawInPage(box, path) {
+  const id = "stockside-hint",
+    ns = "http://www.w3.org/2000/svg";
+  document.getElementById(id)?.remove();
+  const svg = document.createElementNS(ns, "svg");
+  svg.id = id;
+  svg.setAttribute("viewBox", "0 0 8 8");
+  svg.setAttribute("preserveAspectRatio", "none");
+  const style = {
+    position: "absolute",
+    margin: "0",
+    "pointer-events": "none",
+    "z-index": "2147483647",
+    width: `${(box.x1 - box.x0) * innerWidth}px`,
+    height: `${(box.y1 - box.y0) * innerHeight}px`,
+    "max-width": "none",
+    display: "block",
+    left: "0",
+    top: "0",
+  };
+  for (const [name, value] of Object.entries(style))
+    svg.style.setProperty(name, value, "important");
+  const arrow = document.createElementNS(ns, "path");
+  arrow.setAttribute("d", path);
+  arrow.setAttribute("fill", "#1f4596");
+  arrow.setAttribute("opacity", "0.85");
+  svg.append(arrow);
+  document.documentElement.append(svg);
+  const at = svg.getBoundingClientRect();
+  svg.style.setProperty(
+    "left",
+    `${box.x0 * innerWidth - at.left}px`,
+    "important",
+  );
+  svg.style.setProperty(
+    "top",
+    `${box.y0 * innerHeight - at.top}px`,
+    "important",
+  );
+  addEventListener("pointerdown", () => svg.remove(), {
+    once: true,
+    capture: true,
+  });
+}
+
+export const clearInPage = () =>
+  document.getElementById("stockside-hint")?.remove();
+export const isDrawnInPage = () => !!document.getElementById("stockside-hint");
+
+export function gameInfoInPage() {
+  const host = location.hostname.replace(/^www\./, "");
+  const path = location.pathname;
+  const text = (sel) =>
+    [...document.querySelectorAll(sel)].map((e) => e.textContent).join(" | ");
+  const visible = (el) => !!el && el.getClientRects().length > 0;
+  const on = (domain) => host === domain || host.endsWith(`.${domain}`);
+
+  if (on("lichess.org")) {
+    const result = text(".result-wrap .result").trim();
+    return {
+      site: "lichess.org",
+      path,
+      computer: true,
+      over: !!result,
+      result,
+    };
+  }
+
+  if (on("chess.com")) {
+    const words =
+      /won|wins|lost|draw|stalemate|checkmate|resign|timeout|abandon|aborted|repetition|insufficient/i;
+    const modal = [
+      ...document.querySelectorAll(
+        '.game-over-modal-content, [class*="game-over-modal"]',
+      ),
+    ].find((el) => visible(el) && words.test(el.textContent));
+    return {
+      site: "chess.com",
+      path,
+      computer: true,
+      over: !!modal,
+      result: modal ? modal.textContent.replace(/\s+/g, " ").trim() : "",
+    };
+  }
+
+  return {
+    site: host || "this page",
+    path,
+    computer: true,
+    over: false,
+    result: "",
+    anySite: true,
+  };
+}
+export function boardPointsInPage(box, cells) {
+  const w = ((box.x1 - box.x0) * innerWidth) / 8,
+    h = ((box.y1 - box.y0) * innerHeight) / 8;
+  return cells.map(([x, y]) => [
+    box.x0 * innerWidth + x * w,
+    box.y0 * innerHeight + y * h,
+  ]);
+}
+
+export function nextGameButtonInPage() {
+  const labels = [/^rematch$/i, /^play again$/i, /^new game$/i];
+  const buttons = [...document.querySelectorAll("button, a, [role=button]")];
+  for (const want of labels) {
+    for (const el of buttons) {
+      const label = (
+        el.textContent.trim() ||
+        el.getAttribute("aria-label") ||
+        ""
+      ).replace(/\s+/g, " ");
+      const r = el.getBoundingClientRect();
+      if (want.test(label) && r.width && r.height && !el.disabled)
+        return [r.left + r.width / 2, r.top + r.height / 2];
+    }
+  }
+  return null;
+}
