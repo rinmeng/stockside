@@ -41,10 +41,6 @@ export function searchWith(elo, mode, value) {
   return { ...plan, go: `go ${mode} ${Math.round(value)}` };
 }
 
-const UNITS = { movetime: (v) => `${v} ms`, depth: (v) => `depth ${v}`, nodes: (v) => `${v} nodes` };
-export const describeSearch = (elo, mode, value) =>
-  `${elo} · ${mode === 'default' || !(value > 0) ? 'default search' : UNITS[mode](Math.round(value))}`;
-
 function gaussian() {
   return Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
 }

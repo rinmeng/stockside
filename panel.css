@@ -65,10 +65,6 @@ button.primary { background: var(--ink); border-color: var(--ink); color: var(--
 #auto-options label.check { justify-content: flex-start; }
 #auto-options select, #auto-options input[type=number] { font: inherit; color: var(--text); background: var(--sheet); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
 #auto-options input[type=number] { width: 100px; }
-#auto-results { display: grid; gap: 8px; }
-#auto-stats { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-#auto-stats th, #auto-stats td { text-align: left; padding: 3px 4px; border-bottom: 1px solid var(--line); }
-#auto-stats th { font-weight: 600; }
 #open-board { padding: 10px; font-size: 17px; }
 
 #board-wrap {

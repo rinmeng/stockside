@@ -5,15 +5,12 @@ import { background, scanPage } from "./scan.js";
 import { centre, sanFor, turnOf, followGame } from "./position.js";
 import {
   searchWith,
-  describeSearch,
   pickWeakMove,
   errorFor,
 } from "./strength.js";
 import { gambitMove, describeGambit } from "./gambits.js";
 
 const START = new Chess().fen();
-const GAMES_KEY = "autoGames";
-const KEEP = 5000;
 
 const say = (text) => localStorage.setItem("autoMessage", text);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -29,8 +26,6 @@ const readSettings = () => ({
   autoSpeedUpMoves: 40,
   ...JSON.parse(localStorage.getItem("settings")),
 });
-const settingOf = (s, side) =>
-  `${describeSearch(s.elo, s.autoMode, s.autoValue)} · ${describeGambit(side, s.autoGambit)}`;
 
 const engine = new Engine((m) =>
   say(`Stockfish stopped working: ${m}. Switch auto play off and on.`),
@@ -39,30 +34,20 @@ engine.start();
 
 let game = null;
 
-function newGame(found, info, settings) {
+function newGame(found) {
   const fromStart = followGame(START, found.placement);
   game = {
     tabId: found.tabId,
-    site: info.site,
     side: found.side,
     fen: fromStart ?? placementToFen(found.placement, turnOf(found)),
-    setting: settingOf(settings, found.side),
-    elo: settings.elo,
-    mode: settings.autoMode,
-    value: settings.autoValue,
-    fromStart: !!fromStart,
-    mixed: false,
     moves: 0,
-    searched: 0,
-    ms: 0,
-    depth: 0,
     answered: new Map(),
     over: false,
     nextAt: 0,
   };
 }
 
-function track(found, info, settings) {
+function track(found) {
   const followed =
     game &&
     !game.over &&
@@ -76,7 +61,7 @@ function track(found, info, settings) {
     game.side !== found.side ||
     found.placement !== game.fen.split(" ")[0]
   ) {
-    newGame(found, info, settings);
+    newGame(found);
   }
   return game.fen;
 }
@@ -96,40 +81,12 @@ function pointsFor(fen, info, side) {
   return null;
 }
 
-function record(fen, info) {
+function endGame(fen, info) {
   if (game.over) return;
   game.over = true;
   const points = pointsFor(fen, info, game.side);
-  if (!game.fromStart || game.mixed || !game.moves || points === null) {
-    say(
-      `Game over. Not counted: ${
-        !game.fromStart
-          ? "it did not start from the first move"
-          : game.mixed
-            ? "the settings changed during the game"
-            : !game.moves
-              ? "no moves were played"
-              : "the result could not be read"
-      }.`,
-    );
-    return;
-  }
-  const games = JSON.parse(localStorage.getItem(GAMES_KEY) ?? "[]");
-  games.push({
-    date: new Date().toISOString(),
-    site: game.site,
-    setting: game.setting,
-    elo: game.elo,
-    mode: game.mode,
-    value: game.mode === "default" ? null : game.value,
-    side: game.side,
-    points,
-    moves: game.moves,
-    ms: Math.round(game.ms / (game.searched || 1)),
-    depth: Number((game.depth / (game.searched || 1)).toFixed(2)),
-  });
-  localStorage.setItem(GAMES_KEY, JSON.stringify(games.slice(-KEEP)));
-  say(`Game over: ${points === 1 ? "won" : points === 0 ? "lost" : "draw"}.`);
+  const result = { 1: "won", 0.5: "draw", 0: "lost" }[points];
+  say(result ? `Game over: ${result}.` : "Game over.");
 }
 
 // Share of the set delay left after `played` moves: 1 at the start, down to
@@ -151,7 +108,6 @@ async function play(found, fen, settings) {
     uci = gambit;
     game.answered.set(fen, uci);
     game.moves++;
-    if (settingOf(settings, found.side) !== game.setting) game.mixed = true;
     say(
       `Played ${sanFor(fen, uci)} (${describeGambit(found.side, settings.autoGambit)}).`,
     );
@@ -170,10 +126,6 @@ async function play(found, fen, settings) {
     if (!uci || uci === "(none)") return;
     game.answered.set(fen, uci);
     game.moves++;
-    game.searched++;
-    game.ms += ms;
-    game.depth += result.lines[0]?.depth ?? 0;
-    if (settingOf(settings, found.side) !== game.setting) game.mixed = true;
     say(
       `Played ${sanFor(fen, uci)} in ${Math.round(ms)} ms, depth ${result.lines[0]?.depth ?? "?"}.`,
     );
@@ -261,10 +213,10 @@ async function step() {
     await sleep(80);
     if ((await background("readBoards", tabId))?.sig !== found.sig) return;
   }
-  const fen = track(found, info, settings);
+  const fen = track(found);
 
   if (info.over || new Chess(fen).isGameOver()) {
-    record(fen, info);
+    endGame(fen, info);
     if (settings.autoNext && Date.now() > game.nextAt) {
       game.nextAt = Date.now() + 5000;
       if (!(await background("nextGame", tabId)))

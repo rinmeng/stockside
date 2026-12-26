@@ -659,45 +659,8 @@ $('auto-watch').onchange = async (e) => {
 };
 $('hint-watch').addEventListener('change', () => { if ($('hint-watch').checked) showAuto(false); });
 
-const autoGames = () => load('autoGames', []);
-const eloGain = (s) => (s <= 0 ? '−∞' : s >= 1 ? '+∞' : `${s > 0.5 ? '+' : ''}${Math.round(-400 * Math.log10(1 / s - 1))}`);
-
-function showAutoResults() {
-  const groups = new Map();
-  for (const g of autoGames()) {
-    const t = groups.get(g.setting) ?? { w: 0, d: 0, l: 0, ms: 0, depth: 0, moves: 0 };
-    if (g.points === 1) t.w++; else if (g.points === 0) t.l++; else t.d++;
-    t.ms += g.ms * g.moves; t.depth += g.depth * g.moves; t.moves += g.moves;
-    groups.set(g.setting, t);
-  }
-  $('auto-results').hidden = !groups.size;
-  $('auto-stats').tBodies[0].replaceChildren(...[...groups].map(([setting, t]) => {
-    const n = t.w + t.d + t.l, tr = document.createElement('tr');
-    for (const c of [setting, n, `${t.w}-${t.d}-${t.l}`, eloGain((t.w + t.d / 2) / n),
-      Math.round(t.ms / t.moves), (t.depth / t.moves).toFixed(1)]) {
-      tr.append(Object.assign(document.createElement('td'), { textContent: c }));
-    }
-    return tr;
-  }));
-}
-showAutoResults();
-
-$('auto-csv').onclick = async () => {
-  const cols = ['date', 'site', 'setting', 'elo', 'mode', 'value', 'side', 'points', 'moves', 'ms', 'depth'];
-  const text = [cols.join(','), ...autoGames().map((g) => cols.map((c) => `"${String(g[c] ?? '').replaceAll('"', '""')}"`).join(','))].join('\n');
-  await navigator.clipboard.writeText(text);
-  $('auto-csv').textContent = 'Copied';
-  setTimeout(() => { $('auto-csv').textContent = 'Copy CSV'; }, 1500);
-};
-$('auto-clear').onclick = () => {
-  if (!confirm('Delete all auto play results?')) return;
-  localStorage.removeItem('autoGames');
-  showAutoResults();
-};
-
 addEventListener('storage', (e) => {
   if (e.key === 'autoMessage' && $('auto-watch').checked) $('auto-message').textContent = e.newValue;
-  if (e.key === 'autoGames') showAutoResults();
 });
 background('autoOn').then(showAuto);
 
