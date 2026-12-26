@@ -5,6 +5,8 @@ import {
 
 const HINTS = 'hints.html';
 const AUTO = 'auto.html';
+const PANEL = 'panel.html';
+const PANEL_SIZE = { width: 410, height: 660 };
 let drawing = Promise.resolve();
 let drawnTab = null;
 
@@ -63,7 +65,9 @@ async function detach() {
 chrome.debugger.onDetach.addListener(({ tabId }, reason) => {
   if (tabId !== debugTab) return;
   debugTab = null;
-  if (reason === 'canceled_by_user') actions.stopAuto();
+  if (reason !== 'canceled_by_user') return;
+  actions.stopAuto();
+  chrome.runtime.sendMessage({ autoStopped: true }).catch(() => {});
 });
 
 async function click(tabId, [x, y]) {
@@ -124,6 +128,21 @@ const actions = {
     await detach();
   },
 };
+
+// The panel is a window of its own, because Chrome does not let a toolbar popup be moved.
+chrome.action.onClicked.addListener(async (tab) => {
+  const open = (await chrome.runtime.getContexts({ contextTypes: ['TAB'] }))
+    .find((c) => c.documentUrl === chrome.runtime.getURL(PANEL));
+  if (open) {
+    await chrome.windows.update(open.windowId, { focused: true });
+    return;
+  }
+  const from = await chrome.windows.get(tab.windowId);
+  await chrome.windows.create({
+    url: PANEL, type: 'popup', ...PANEL_SIZE,
+    left: Math.max(0, from.left + from.width - PANEL_SIZE.width - 20), top: Math.max(0, from.top + 80),
+  });
+});
 
 chrome.runtime.onMessage.addListener(({ action, args }, sender, reply) => {
   actions[action](...args).then((value) => reply({ value }), (e) => reply({ error: e.message }));

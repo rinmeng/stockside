@@ -26,7 +26,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
-  margin: 0; padding: 10px; width: 380px;
+  margin: 0 auto; padding: 10px; max-width: 420px;
   background: var(--bg); color: var(--text);
   font: 15px/1.4 Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif;
 }

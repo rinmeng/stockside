@@ -679,6 +679,7 @@ addEventListener('storage', (e) => {
   if (e.key === 'autoEval') showCurrentGame();
 });
 background('autoOn').then(showAuto);
+chrome.runtime.onMessage.addListener((m) => { if (m.autoStopped) showAuto(false); });
 
 const homeElo = eloPicker($('home-elo'), (value) => { settings.elo = value; store('settings', settings); });
 homeElo.set(settings.elo);

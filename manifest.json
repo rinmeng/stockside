@@ -7,7 +7,7 @@
   "permissions": ["scripting", "offscreen", "debugger"],
   "host_permissions": ["<all_urls>"],
   "background": { "service_worker": "background.js", "type": "module" },
-  "action": { "default_title": "Stockside", "default_popup": "panel.html" },
+  "action": { "default_title": "Stockside" },
   "commands": {
     "_execute_action": { "suggested_key": { "default": "Alt+Shift+C" } }
   },
