@@ -316,3 +316,141 @@ export function nextGameButtonInPage() {
   }
   return null;
 }
+
+export function openPanelInPage(url, at) {
+  const id = "stockside-panel";
+  if (document.getElementById(id)) return;
+  const BAR = 28;
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const make = (tag, style, parent) => {
+    const el = document.createElement(tag);
+    for (const [name, value] of Object.entries(style))
+      el.style.setProperty(name, value, "important");
+    parent.append(el);
+    return el;
+  };
+
+  const host = document.createElement("div");
+  host.id = id;
+  for (const [name, value] of Object.entries({
+    all: "initial",
+    position: "fixed",
+    width: "380px",
+    "z-index": "2147483647",
+    "border-radius": "8px",
+    overflow: "hidden",
+    "box-shadow": "0 6px 24px rgba(0, 0, 0, .4)",
+  }))
+    host.style.setProperty(name, value, "important");
+  const root = host.attachShadow({ mode: "closed" });
+
+  const bar = make(
+    "div",
+    {
+      height: `${BAR}px`,
+      display: "flex",
+      "align-items": "center",
+      "justify-content": "space-between",
+      padding: "0 4px 0 10px",
+      "box-sizing": "border-box",
+      background: dark ? "#42544a" : "#c3cdc5",
+      color: dark ? "#e6ece7" : "#1a2a22",
+      font: "14px/1 sans-serif",
+      cursor: "grab",
+      "touch-action": "none",
+      "user-select": "none",
+    },
+    root,
+  );
+  make("span", {}, bar).textContent = "\u2807\u2807 Drag to move";
+  const close = make(
+    "button",
+    {
+      border: "0",
+      background: "transparent",
+      color: "inherit",
+      font: "18px/1 sans-serif",
+      padding: "4px 8px",
+      cursor: "pointer",
+    },
+    bar,
+  );
+  close.textContent = "\u00d7";
+  close.setAttribute("aria-label", "Close Stockside");
+  const frame = make(
+    "iframe",
+    { display: "block", width: "100%", border: "0" },
+    root,
+  );
+  frame.title = "Stockside";
+  frame.src = url;
+
+  let left = at?.left ?? innerWidth - 400,
+    top = at?.top ?? 20;
+  // Keeps the bar in reach, whatever the size of the window.
+  const place = () => {
+    const height = Math.max(120, Math.min(600, innerHeight - BAR - 16));
+    frame.style.setProperty("height", `${height}px`, "important");
+    const x = Math.max(0, Math.min(left, innerWidth - 380));
+    const y = Math.max(0, Math.min(top, innerHeight - BAR));
+    host.style.setProperty("left", `${x}px`, "important");
+    host.style.setProperty("top", `${y}px`, "important");
+    return { left: x, top: y };
+  };
+  place();
+  const resized = () => {
+    if (host.isConnected) place();
+    else removeEventListener("resize", resized);
+  };
+  addEventListener("resize", resized);
+
+  close.onclick = () => {
+    host.remove();
+    chrome.runtime.sendMessage({ action: "panelClosed", args: [] });
+  };
+  let grip = null;
+  bar.onpointerdown = (e) => {
+    if (e.button !== 0 || e.target === close) return;
+    const r = host.getBoundingClientRect();
+    grip = { x: e.clientX - r.left, y: e.clientY - r.top };
+    bar.setPointerCapture(e.pointerId);
+    bar.style.setProperty("cursor", "grabbing", "important");
+  };
+  bar.onpointermove = (e) => {
+    if (!grip) return;
+    left = e.clientX - grip.x;
+    top = e.clientY - grip.y;
+    place();
+  };
+  bar.onlostpointercapture = () => {
+    if (!grip) return;
+    grip = null;
+    bar.style.setProperty("cursor", "grab", "important");
+    ({ left, top } = place());
+    chrome.storage.local.set({ panelAt: { left, top } });
+  };
+  document.documentElement.append(host);
+}
+
+export function closePanelInPage() {
+  const host = document.getElementById("stockside-panel");
+  host?.remove();
+  return !!host;
+}
+
+// Lets clicks at these points through the panel. Call it with none to undo that.
+export async function clickThroughPanelInPage(points) {
+  const host = document.getElementById("stockside-panel");
+  if (!host) return false;
+  const r = host.getBoundingClientRect();
+  const covered = !!points?.some(
+    ([x, y]) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom,
+  );
+  host.style.setProperty(
+    "pointer-events",
+    covered ? "none" : "auto",
+    "important",
+  );
+  if (covered) await new Promise((done) => setTimeout(done, 50));
+  return covered;
+}

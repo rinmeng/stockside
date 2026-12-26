@@ -1,6 +1,7 @@
 import {
   readPageBoards, waitInPage, drawInPage, clearInPage, isDrawnInPage,
   gameInfoInPage, boardPointsInPage, nextGameButtonInPage,
+  openPanelInPage, closePanelInPage, clickThroughPanelInPage,
 } from './page.js';
 
 const HINTS = 'hints.html';
@@ -77,6 +78,17 @@ async function click(tabId, [x, y]) {
   await send('mouseReleased', { button: 'left', buttons: 0, clickCount: 1 });
 }
 
+// Clicks land on the page even where the panel covers it.
+async function clickPage(tabId, points) {
+  await attach(tabId);
+  const covered = await inject(tabId, clickThroughPanelInPage, [points]);
+  try {
+    for (const point of points) await click(tabId, point);
+  } finally {
+    if (covered) await inject(tabId, clickThroughPanelInPage).catch(() => {});
+  }
+}
+
 const actions = {
   activeTab: async () => (await activeTab()).id,
   capture,
@@ -103,18 +115,17 @@ const actions = {
     drawnTab = null;
   },
 
+  panelClosed: () => chrome.storage.session.remove('panelTab'),
   autoOn,
   gameInfo: (tabId) => inject(tabId, gameInfoInPage).catch(() => null),
   clickBoard: async (tabId, box, cells) => {
     const points = await inject(tabId, boardPointsInPage, [box, cells]);
-    await attach(tabId);
-    for (const point of points) await click(tabId, point);
+    await clickPage(tabId, points);
   },
   nextGame: async (tabId) => {
     const point = await inject(tabId, nextGameButtonInPage).catch(() => null);
     if (!point) return false;
-    await attach(tabId);
-    await click(tabId, point);
+    await clickPage(tabId, [point]);
     return true;
   },
   startAuto: async () => {
@@ -129,10 +140,17 @@ const actions = {
   },
 };
 
-// The panel is a window of its own, because Chrome does not let a toolbar popup be moved.
-chrome.action.onClicked.addListener(async (tab) => {
-  const open = (await chrome.runtime.getContexts({ contextTypes: ['TAB'] }))
-    .find((c) => c.documentUrl === chrome.runtime.getURL(PANEL));
+// The panel floats on the page, because Chrome does not let a toolbar popup be moved.
+// Only one is open at a time, so two copies never overwrite each other's settings.
+const panelTab = async () => (await chrome.storage.session.get('panelTab')).panelTab;
+const closePanel = (tabId) => inject(tabId, closePanelInPage).catch(() => false);
+const openPanel = async (tabId) => {
+  const { panelAt } = await chrome.storage.local.get('panelAt');
+  await inject(tabId, openPanelInPage, [chrome.runtime.getURL(PANEL), panelAt ?? null]);
+};
+
+// For pages Chrome keeps extensions out of, such as the new tab page.
+async function openPanelWindow(open, tab) {
   if (open) {
     await chrome.windows.update(open.windowId, { focused: true });
     return;
@@ -142,6 +160,29 @@ chrome.action.onClicked.addListener(async (tab) => {
     url: PANEL, type: 'popup', ...PANEL_SIZE,
     left: Math.max(0, from.left + from.width - PANEL_SIZE.width - 20), top: Math.max(0, from.top + 80),
   });
+}
+
+chrome.action.onClicked.addListener(async (tab) => {
+  const old = await panelTab();
+  const wasOpen = await closePanel(tab.id);
+  if (old !== undefined && old !== tab.id) await closePanel(old);
+  await chrome.storage.session.remove('panelTab');
+  if (wasOpen && old === tab.id) return;
+  const popup = (await chrome.runtime.getContexts({ contextTypes: ['TAB'] }))
+    .find((c) => c.frameId === 0 && c.documentUrl === chrome.runtime.getURL(PANEL));
+  try {
+    await openPanel(tab.id);
+  } catch {
+    await openPanelWindow(popup, tab);
+    return;
+  }
+  await chrome.storage.session.set({ panelTab: tab.id });
+  if (popup) await chrome.windows.remove(popup.windowId);
+});
+
+// Put the panel back when its tab loads another page.
+chrome.tabs.onUpdated.addListener(async (tabId, { status }) => {
+  if (status === 'complete' && tabId === await panelTab()) await openPanel(tabId).catch(() => {});
 });
 
 chrome.runtime.onMessage.addListener(({ action, args }, sender, reply) => {
