@@ -21,6 +21,8 @@ const readSettings = () => ({
   autoMode: "default",
   autoValue: 100,
   autoNext: true,
+  autoMinMs: 250,
+  autoMaxMs: 5000,
   ...JSON.parse(localStorage.getItem("settings")),
 });
 const settingOf = (s) => describeSearch(s.elo, s.autoMode, s.autoValue);
@@ -149,9 +151,8 @@ async function play(found, fen, settings) {
     );
   }
 
-  // Add a random delay between minMs and maxMs (e.g., 250ms to 2000ms)
-  const minMs = 250;
-  const maxMs = 5000;
+  // Add a random delay between the min and max set in the panel
+  const { autoMinMs: minMs, autoMaxMs: maxMs } = settings;
   const delay = Math.floor(Math.random() * (maxMs - minMs + 1)) + minMs;
   await sleep(delay);
 

@@ -17,6 +17,7 @@ const store = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 
 const settings = {
   elo: 1500, side: 'w', hintTurn: 'auto', hintBy: 'elo', autoMode: 'default', autoValue: 100, autoNext: true,
+  autoMinMs: 250, autoMaxMs: 5000,
   ...load('settings', {}),
 };
 const record = load('record', {});
@@ -600,6 +601,23 @@ $('auto-value').onchange = () => {
   if (v > 0) { settings.autoValue = v; store('settings', settings); }
   $('auto-value').value = settings.autoValue;
 };
+const showAutoDelay = () => {
+  $('auto-min-ms').value = settings.autoMinMs;
+  $('auto-max-ms').value = settings.autoMaxMs;
+};
+showAutoDelay();
+// Min above max (or max below min) moves the other one along with it.
+const setAutoDelay = (key, input) => {
+  const v = Math.round(input.valueAsNumber);
+  if (v >= 0) {
+    settings[key] = v;
+    if (settings.autoMinMs > settings.autoMaxMs) settings.autoMinMs = settings.autoMaxMs = v;
+    store('settings', settings);
+  }
+  showAutoDelay();
+};
+$('auto-min-ms').onchange = (e) => setAutoDelay('autoMinMs', e.target);
+$('auto-max-ms').onchange = (e) => setAutoDelay('autoMaxMs', e.target);
 $('auto-next').onchange = () => { settings.autoNext = $('auto-next').checked; store('settings', settings); };
 
 function showAuto(on) {
