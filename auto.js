@@ -151,7 +151,7 @@ async function play(found, fen, settings) {
 
   // Add a random delay between minMs and maxMs (e.g., 250ms to 2000ms)
   const minMs = 250;
-  const maxMs = 2000;
+  const maxMs = 5000;
   const delay = Math.floor(Math.random() * (maxMs - minMs + 1)) + minMs;
   await sleep(delay);
 
