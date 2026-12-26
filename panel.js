@@ -19,6 +19,7 @@ const store = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 const settings = {
   elo: 1500, side: 'w', hintTurn: 'auto', hintBy: 'elo', autoMode: 'default', autoValue: 100, autoNext: true,
   autoMinMs: 250, autoMaxMs: 5000, autoGambit: 'kings',
+  autoSpeedUp: 'off', autoSpeedUpMoves: 40,
   ...load('settings', {}),
 };
 const record = load('record', {});
@@ -622,6 +623,22 @@ const setAutoDelay = (key, input) => {
 };
 $('auto-min-ms').onchange = (e) => setAutoDelay('autoMinMs', e.target);
 $('auto-max-ms').onchange = (e) => setAutoDelay('autoMaxMs', e.target);
+const showSpeedUp = () => {
+  $('auto-speed-up').value = settings.autoSpeedUp;
+  $('auto-speed-up-moves').value = settings.autoSpeedUpMoves;
+  $('auto-speed-up-row').hidden = settings.autoSpeedUp === 'off';
+};
+showSpeedUp();
+$('auto-speed-up').onchange = () => {
+  settings.autoSpeedUp = $('auto-speed-up').value;
+  store('settings', settings);
+  showSpeedUp();
+};
+$('auto-speed-up-moves').onchange = () => {
+  const v = Math.round($('auto-speed-up-moves').valueAsNumber);
+  if (v > 0) { settings.autoSpeedUpMoves = v; store('settings', settings); }
+  showSpeedUp();
+};
 $('auto-next').onchange = () => { settings.autoNext = $('auto-next').checked; store('settings', settings); };
 
 function showAuto(on) {

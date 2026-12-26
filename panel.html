@@ -45,6 +45,14 @@
     <label>Gambit as White <select id="auto-gambit"></select></label>
     <label>Min delay (ms) <input type="number" id="auto-min-ms" min="0" step="50"></label>
     <label>Max delay (ms) <input type="number" id="auto-max-ms" min="0" step="50"></label>
+    <label>Shorten delay over the game
+      <select id="auto-speed-up">
+        <option value="off">Off</option>
+        <option value="linear">Linear</option>
+        <option value="exponential">Exponential</option>
+      </select>
+    </label>
+    <label id="auto-speed-up-row">Moves to reach 10% <input type="number" id="auto-speed-up-moves" min="1" step="1"></label>
     <label class="check"><input type="checkbox" id="auto-next"> Start the next game when one ends</label>
   </div>
   <p id="auto-message" aria-live="polite"></p>

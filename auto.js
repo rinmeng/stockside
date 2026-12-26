@@ -25,6 +25,8 @@ const readSettings = () => ({
   autoMinMs: 250,
   autoMaxMs: 5000,
   autoGambit: "kings",
+  autoSpeedUp: "off",
+  autoSpeedUpMoves: 40,
   ...JSON.parse(localStorage.getItem("settings")),
 });
 const settingOf = (s, side) =>
@@ -130,6 +132,16 @@ function record(fen, info) {
   say(`Game over: ${points === 1 ? "won" : points === 0 ? "lost" : "draw"}.`);
 }
 
+// Share of the set delay left after `played` moves: 1 at the start, down to
+// FASTEST at `over` moves, then level.
+const FASTEST = 0.1;
+function delayScale(mode, played, over) {
+  const t = Math.min(played / over, 1);
+  if (mode === "linear") return 1 - (1 - FASTEST) * t;
+  if (mode === "exponential") return FASTEST ** t;
+  return 1;
+}
+
 async function play(found, fen, settings) {
   let uci = game.answered.get(fen);
   const gambit = uci
@@ -168,7 +180,13 @@ async function play(found, fen, settings) {
   }
 
   // Add a random delay between the min and max set in the panel
-  const { autoMinMs: minMs, autoMaxMs: maxMs } = settings;
+  const scale = delayScale(
+    settings.autoSpeedUp,
+    game.moves - 1,
+    settings.autoSpeedUpMoves,
+  );
+  const minMs = Math.round(settings.autoMinMs * scale);
+  const maxMs = Math.round(settings.autoMaxMs * scale);
   const delay = Math.floor(Math.random() * (maxMs - minMs + 1)) + minMs;
   await sleep(delay);
 
