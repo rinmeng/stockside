@@ -51,6 +51,13 @@ button.primary { background: var(--ink); border-color: var(--ink); color: var(--
 #game { height: 578px; }
 #home { gap: 14px; width: 100%; max-width: 420px; margin: 0 auto; padding: 6px; }
 #home h2 { font-size: 16px; font-weight: 400; margin-bottom: -8px; }
+#current-game { display: grid; gap: 6px; }
+#current-game .row { justify-content: space-between; }
+#current-score { font-variant-numeric: tabular-nums; }
+#current-eval { height: 14px; background: #26302a; border: 1px solid var(--line); }
+#current-eval-fill { height: 100%; width: 50%; background: #fff; transition: width .3s; }
+#current-eval.black { background: #fff; }
+#current-eval.black #current-eval-fill { background: #26302a; }
 #hint-switch, #auto-switch { display: flex; align-items: center; justify-content: space-between; font-size: 18px; border-top: 1px solid var(--line); padding-top: 14px; cursor: pointer; }
 #hint-watch, #auto-watch { appearance: none; width: 46px; height: 26px; margin: 0; border-radius: 13px; background: var(--muted); position: relative; cursor: pointer; }
 #hint-watch::after, #auto-watch::after { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; border-radius: 50%; background: var(--sheet); transition: left .15s; }

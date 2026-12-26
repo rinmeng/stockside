@@ -272,16 +272,19 @@ function renderBoard() {
   drawArrows();
 }
 
+function scoreText(cp) {
+  const sign = cp > 0 ? '+' : cp < 0 ? '-' : '';
+  const matePlies = 10000 - Math.abs(cp);
+  return matePlies === 0 ? '' : matePlies < 500 ? `${sign}M${matePlies}` : `${sign}${(Math.abs(cp) / 100).toFixed(1)}`;
+}
+
 function renderEval() {
   const e = evals[fenAt(shown())];
   $('eval').classList.toggle('flipped', user === 'b');
   if (e) $('eval-fill').style.height = `${winChance(e.cp)}%`;
   else if (!plies.length) $('eval-fill').style.height = '50%';
   if (!e) { $('score').textContent = ''; return; }
-  const cp = user === 'w' ? e.cp : -e.cp;
-  const sign = cp > 0 ? '+' : cp < 0 ? '-' : '';
-  const matePlies = 10000 - Math.abs(cp);
-  $('score').textContent = matePlies === 0 ? '' : matePlies < 500 ? `${sign}M${matePlies}` : `${sign}${(Math.abs(cp) / 100).toFixed(1)}`;
+  $('score').textContent = scoreText(user === 'w' ? e.cp : -e.cp);
 }
 
 function action(text, onClick) {
@@ -641,16 +644,28 @@ $('auto-speed-up-moves').onchange = () => {
 };
 $('auto-next').onchange = () => { settings.autoNext = $('auto-next').checked; store('settings', settings); };
 
+// Your colour fills the bar from the left.
+function showCurrentGame() {
+  const e = $('auto-watch').checked ? load('autoEval', null) : null;
+  $('current-game').hidden = !e;
+  if (!e) return;
+  $('current-eval').classList.toggle('black', e.side === 'b');
+  $('current-eval-fill').style.width = `${winChance(e.cp)}%`;
+  $('current-score').textContent = scoreText(e.cp);
+}
+
 function showAuto(on) {
   $('auto-watch').checked = on;
   $('auto-options').hidden = !on;
   $('auto-message').textContent = on ? localStorage.getItem('autoMessage') : '';
+  showCurrentGame();
 }
 
 $('auto-watch').onchange = async (e) => {
   const on = e.target.checked;
   if (on) {
     localStorage.setItem('autoMessage', 'Looking for a board.');
+    localStorage.removeItem('autoEval');
     showHints(false);
   }
   store('settings', settings);
@@ -661,6 +676,7 @@ $('hint-watch').addEventListener('change', () => { if ($('hint-watch').checked) 
 
 addEventListener('storage', (e) => {
   if (e.key === 'autoMessage' && $('auto-watch').checked) $('auto-message').textContent = e.newValue;
+  if (e.key === 'autoEval') showCurrentGame();
 });
 background('autoOn').then(showAuto);
 

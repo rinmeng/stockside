@@ -32,6 +32,32 @@ const engine = new Engine((m) =>
 );
 engine.start();
 
+// Scores the game at full strength for the bar in the panel. It has its own
+// engine so it never holds up the moves being played.
+const judge = new Engine(() => showEval(null));
+let judged = "";
+
+const showEval = (value) =>
+  localStorage.setItem("autoEval", JSON.stringify(value));
+
+async function judgePosition(fen, side) {
+  const key = `${fen} ${side}`;
+  if (judged === key) return;
+  judged = key;
+  const c = new Chess(fen);
+  const sign = c.turn() === side ? 1 : -1;
+  if (c.isCheckmate()) return showEval({ cp: sign * -10000, side });
+  if (c.isGameOver()) return showEval({ cp: 0, side });
+  const result = await judge.search(
+    `fen ${fen}`,
+    "go movetime 300",
+    {},
+    () => judged !== key,
+  );
+  if (judged === key && result?.lines[0])
+    showEval({ cp: sign * result.lines[0].cp, side });
+}
+
 let game = null;
 
 function newGame(found) {
@@ -214,6 +240,7 @@ async function step() {
     if ((await background("readBoards", tabId))?.sig !== found.sig) return;
   }
   const fen = track(found);
+  judgePosition(fen, found.side);
 
   if (info.over || new Chess(fen).isGameOver()) {
     endGame(fen, info);
@@ -233,6 +260,7 @@ async function step() {
 }
 
 say("Looking for a board.");
+showEval(null);
 for (;;) {
   try {
     await step();
