@@ -9,6 +9,7 @@ import {
   pickWeakMove,
   errorFor,
 } from "./strength.js";
+import { gambitMove, describeGambit } from "./gambits.js";
 
 const START = new Chess().fen();
 const GAMES_KEY = "autoGames";
@@ -23,9 +24,11 @@ const readSettings = () => ({
   autoNext: true,
   autoMinMs: 250,
   autoMaxMs: 5000,
+  autoGambit: "kings",
   ...JSON.parse(localStorage.getItem("settings")),
 });
-const settingOf = (s) => describeSearch(s.elo, s.autoMode, s.autoValue);
+const settingOf = (s, side) =>
+  `${describeSearch(s.elo, s.autoMode, s.autoValue)} · ${describeGambit(side, s.autoGambit)}`;
 
 const engine = new Engine((m) =>
   say(`Stockfish stopped working: ${m}. Switch auto play off and on.`),
@@ -41,13 +44,14 @@ function newGame(found, info, settings) {
     site: info.site,
     side: found.side,
     fen: fromStart ?? placementToFen(found.placement, turnOf(found)),
-    setting: settingOf(settings),
+    setting: settingOf(settings, found.side),
     elo: settings.elo,
     mode: settings.autoMode,
     value: settings.autoValue,
     fromStart: !!fromStart,
     mixed: false,
     moves: 0,
+    searched: 0,
     ms: 0,
     depth: 0,
     answered: new Map(),
@@ -119,8 +123,8 @@ function record(fen, info) {
     side: game.side,
     points,
     moves: game.moves,
-    ms: Math.round(game.ms / game.moves),
-    depth: Number((game.depth / game.moves).toFixed(2)),
+    ms: Math.round(game.ms / (game.searched || 1)),
+    depth: Number((game.depth / (game.searched || 1)).toFixed(2)),
   });
   localStorage.setItem(GAMES_KEY, JSON.stringify(games.slice(-KEEP)));
   say(`Game over: ${points === 1 ? "won" : points === 0 ? "lost" : "draw"}.`);
@@ -128,7 +132,18 @@ function record(fen, info) {
 
 async function play(found, fen, settings) {
   let uci = game.answered.get(fen);
-  if (!uci) {
+  const gambit = uci
+    ? null
+    : gambitMove(fen, found.side, settings.autoGambit);
+  if (gambit) {
+    uci = gambit;
+    game.answered.set(fen, uci);
+    game.moves++;
+    if (settingOf(settings, found.side) !== game.setting) game.mixed = true;
+    say(
+      `Played ${sanFor(fen, uci)} (${describeGambit(found.side, settings.autoGambit)}).`,
+    );
+  } else if (!uci) {
     const plan = searchWith(
       settings.elo,
       settings.autoMode,
@@ -143,9 +158,10 @@ async function play(found, fen, settings) {
     if (!uci || uci === "(none)") return;
     game.answered.set(fen, uci);
     game.moves++;
+    game.searched++;
     game.ms += ms;
     game.depth += result.lines[0]?.depth ?? 0;
-    if (settingOf(settings) !== game.setting) game.mixed = true;
+    if (settingOf(settings, found.side) !== game.setting) game.mixed = true;
     say(
       `Played ${sanFor(fen, uci)} in ${Math.round(ms)} ms, depth ${result.lines[0]?.depth ?? "?"}.`,
     );

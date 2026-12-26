@@ -3,6 +3,7 @@ import { flipPlacement, placementToFen } from './fenshot/fenshot.js';
 import { background, scanPage } from './scan.js';
 import { arrowPath, positionProblem, turnOf, moveAtElo } from './position.js';
 import { Engine } from './engine.js';
+import { WHITE_GAMBITS } from './gambits.js';
 import { MIN_ELO, MAX_ELO, STOCKFISH_MIN } from './strength.js';
 
 const $ = (id) => document.getElementById(id);
@@ -17,7 +18,7 @@ const store = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 
 const settings = {
   elo: 1500, side: 'w', hintTurn: 'auto', hintBy: 'elo', autoMode: 'default', autoValue: 100, autoNext: true,
-  autoMinMs: 250, autoMaxMs: 5000,
+  autoMinMs: 250, autoMaxMs: 5000, autoGambit: 'kings',
   ...load('settings', {}),
 };
 const record = load('record', {});
@@ -601,6 +602,9 @@ $('auto-value').onchange = () => {
   if (v > 0) { settings.autoValue = v; store('settings', settings); }
   $('auto-value').value = settings.autoValue;
 };
+$('auto-gambit').append(...Object.entries(WHITE_GAMBITS).map(([id, g]) => new Option(g.name, id)));
+$('auto-gambit').value = settings.autoGambit;
+$('auto-gambit').onchange = () => { settings.autoGambit = $('auto-gambit').value; store('settings', settings); };
 const showAutoDelay = () => {
   $('auto-min-ms').value = settings.autoMinMs;
   $('auto-max-ms').value = settings.autoMaxMs;
