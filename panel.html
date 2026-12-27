@@ -1,135 +1,223 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width">
-<title>Stockside</title>
-<link rel="stylesheet" href="panel.css">
-<script type="module" src="panel.js"></script>
-</head>
-<body>
-<main id="home">
-  <h1>Stockside</h1>
-  <div id="current-game" hidden>
-    <div class="row"><span>Current game:</span> <span id="current-score" title="Evaluation, from your side"></span></div>
-    <div id="current-eval" aria-hidden="true"><div id="current-eval-fill"></div></div>
-  </div>
-  <h2>Choose Elo</h2>
-  <div class="elo" id="home-elo"></div>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width" />
+        <title>Stockside</title>
+        <link rel="stylesheet" href="panel.css" />
+        <script type="module" src="panel.js"></script>
+    </head>
+    <body>
+        <main id="home">
+            <h1>Stockside</h1>
+            <div id="current-game" hidden>
+                <div class="row">
+                    <span>Current game:</span>
+                    <span
+                        id="current-score"
+                        title="Evaluation, from your side"
+                    ></span>
+                </div>
+                <div id="current-eval" aria-hidden="true">
+                    <div id="current-eval-fill"></div>
+                </div>
+            </div>
+            <h2>Choose Elo</h2>
+            <div class="elo" id="home-elo"></div>
 
-  <label id="hint-switch">Hint mode <input type="checkbox" role="switch" id="hint-watch"></label>
-  <div id="hint-options" hidden>
-    <fieldset>
-      <legend>Suggest for</legend>
-      <label><input type="radio" name="hint-turn" value="auto"> Auto</label>
-      <label><input type="radio" name="hint-turn" value="w"> White</label>
-      <label><input type="radio" name="hint-turn" value="b"> Black</label>
-    </fieldset>
-    <fieldset>
-      <legend>Show</legend>
-      <label><input type="radio" name="hint-by" value="elo"> Move at this Elo</label>
-      <label><input type="radio" name="hint-by" value="best"> Best move</label>
-    </fieldset>
-  </div>
-  <p id="hint-message" aria-live="polite"></p>
+            <label id="hint-switch"
+                >Hint mode <input type="checkbox" role="switch" id="hint-watch"
+            /></label>
+            <div id="hint-options" hidden>
+                <fieldset>
+                    <legend>Suggest for</legend>
+                    <label
+                        ><input type="radio" name="hint-turn" value="auto" />
+                        Auto</label
+                    >
+                    <label
+                        ><input type="radio" name="hint-turn" value="w" />
+                        White</label
+                    >
+                    <label
+                        ><input type="radio" name="hint-turn" value="b" />
+                        Black</label
+                    >
+                </fieldset>
+                <fieldset>
+                    <legend>Show</legend>
+                    <label
+                        ><input type="radio" name="hint-by" value="elo" /> Move
+                        at this Elo</label
+                    >
+                    <label
+                        ><input type="radio" name="hint-by" value="best" /> Best
+                        move</label
+                    >
+                </fieldset>
+            </div>
+            <p id="hint-message" aria-live="polite"></p>
 
-  <label id="auto-switch" class="switch">Auto play <input type="checkbox" role="switch" id="auto-watch"></label>
-  <p class="note">Plays your side at the Elo above on any site with a chess board. On sites where people
-    play each other, it only plays the site's computer. Chrome shows a debugging bar while it clicks.</p>
-  <div id="auto-options" hidden>
-    <label>Search
-      <select id="auto-mode">
-        <option value="default">Default for this Elo</option>
-        <option value="movetime">Move time (ms)</option>
-        <option value="depth">Depth</option>
-        <option value="nodes">Nodes</option>
-      </select>
-    </label>
-    <label id="auto-value-row">Limit <input type="number" id="auto-value" min="1" step="1"></label>
-    <label>Gambit as White <select id="auto-gambit"></select></label>
-    <label>Min delay (ms) <input type="number" id="auto-min-ms" min="0" step="50"></label>
-    <label>Max delay (ms) <input type="number" id="auto-max-ms" min="0" step="50"></label>
-    <label>Shorten delay over the game
-      <select id="auto-speed-up">
-        <option value="off">Off</option>
-        <option value="linear">Linear</option>
-        <option value="exponential">Exponential</option>
-      </select>
-    </label>
-    <label id="auto-speed-up-row">Moves to reach 10% <input type="number" id="auto-speed-up-moves" min="1" step="1"></label>
-    <label class="check"><input type="checkbox" id="auto-next"> Start the next game when one ends</label>
-  </div>
-  <p id="auto-message" aria-live="polite"></p>
+            <label id="auto-switch" class="switch"
+                >Auto play <input type="checkbox" role="switch" id="auto-watch"
+            /></label>
+            <p class="note">
+                Plays your side at the Elo above on any site with a chess board.
+                On sites where people play each other, it only plays the site's
+                computer. Chrome shows a debugging bar while it clicks.
+            </p>
+            <div id="auto-options" hidden>
+                <label
+                    >Search
+                    <select id="auto-mode">
+                        <option value="default">Default for this Elo</option>
+                        <option value="movetime">Move time (ms)</option>
+                        <option value="depth">Depth</option>
+                        <option value="nodes">Nodes</option>
+                    </select>
+                </label>
+                <label id="auto-value-row"
+                    >Limit
+                    <input type="number" id="auto-value" min="1" step="1"
+                /></label>
+                <label
+                    >Gambit as White
+                    <select id="auto-gambit"></select
+                ></label>
+                <label
+                    >Min delay (ms)
+                    <input type="number" id="auto-min-ms" min="0" step="50"
+                /></label>
+                <label
+                    >Max delay (ms)
+                    <input type="number" id="auto-max-ms" min="0" step="50"
+                /></label>
+                <label
+                    >Shorten delay over the game
+                    <select id="auto-speed-up">
+                        <option value="off">Off</option>
+                        <option value="linear">Linear</option>
+                        <option value="exponential">Exponential</option>
+                    </select>
+                </label>
+                <label id="auto-speed-up-row"
+                    >Moves to reach 10%
+                    <input
+                        type="number"
+                        id="auto-speed-up-moves"
+                        min="1"
+                        step="1"
+                /></label>
+                <label class="check"
+                    ><input type="checkbox" id="auto-next" /> Start the next
+                    game when one ends</label
+                >
+            </div>
+            <p id="auto-message" aria-live="polite"></p>
 
-  <button id="open-board" class="primary">Analysis board</button>
-</main>
+            <button id="open-board" class="primary">Analysis board</button>
+        </main>
 
-<div id="game" hidden>
-<header>
-  <button id="home-button">Home</button>
-  <h2>Stockfish <span id="elo-now"></span></h2>
-  <span id="score" title="Evaluation, from your side"></span>
-  <button id="scan">Scan board</button>
-  <button id="new">New game</button>
-</header>
+        <div id="game" hidden>
+            <header>
+                <button id="home-button">Home</button>
+                <h2>Stockfish <span id="elo-now"></span></h2>
+                <span id="score" title="Evaluation, from your side"></span>
+                <button id="scan">Scan board</button>
+                <button id="new">New game</button>
+            </header>
 
-<div id="board-wrap">
-  <div id="eval" aria-hidden="true"><div id="eval-fill"></div></div>
-  <div id="board" role="group" aria-label="Chess board"></div>
-  <div id="promo" hidden role="group" aria-label="Promote to"></div>
-</div>
+            <div id="board-wrap">
+                <div id="eval" aria-hidden="true">
+                    <div id="eval-fill"></div>
+                </div>
+                <div id="board" role="group" aria-label="Chess board"></div>
+                <div
+                    id="promo"
+                    hidden
+                    role="group"
+                    aria-label="Promote to"
+                ></div>
+            </div>
 
-<section id="feedback" aria-live="polite">
-  <p id="message"></p>
-  <div id="feedback-actions"></div>
-</section>
+            <section id="feedback" aria-live="polite">
+                <p id="message"></p>
+                <div id="feedback-actions"></div>
+            </section>
 
-<div id="controls">
-  <button id="undo">Take back</button>
-  <button id="hint">Hint</button>
-  <button id="resign">Resign</button>
-</div>
+            <div id="controls">
+                <button id="undo">Take back</button>
+                <button id="hint">Hint</button>
+                <button id="resign">Resign</button>
+            </div>
 
-<div id="sheet-wrap">
-  <table id="sheet">
-    <thead><tr><th>No.</th><th>White</th><th>Black</th></tr></thead>
-    <tbody></tbody>
-  </table>
-</div>
+            <div id="sheet-wrap">
+                <table id="sheet">
+                    <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>White</th>
+                            <th>Black</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
 
-<footer>
-  <span id="record"></span>
-  <button id="pgn">Copy PGN</button>
-</footer>
-</div>
+            <footer>
+                <span id="record"></span>
+                <button id="pgn">Copy PGN</button>
+            </footer>
+        </div>
 
-<dialog id="setup" aria-labelledby="setup-title">
-  <form method="dialog">
-    <h2 id="setup-title">New game</h2>
-    <div id="position">
-      <div id="preview" role="img"></div>
-      <div id="position-side">
-        <fieldset>
-          <legend>To move</legend>
-          <label><input type="radio" name="turn" value="w"> White</label>
-          <label><input type="radio" name="turn" value="b"> Black</label>
-        </fieldset>
-        <button type="button" id="rotate">Wrong side at bottom</button>
-      </div>
-      <p id="position-note" aria-live="polite"></p>
-    </div>
-    <div class="elo" id="setup-elo"></div>
-    <fieldset>
-      <legend>You play</legend>
-      <label><input type="radio" name="side" value="w"> White</label>
-      <label><input type="radio" name="side" value="b"> Black</label>
-      <label id="random"><input type="radio" name="side" value="r"> Random</label>
-    </fieldset>
-    <div class="row">
-      <button value="start" id="start" class="primary">Start game</button>
-      <button value="cancel" id="cancel" formnovalidate>Cancel</button>
-    </div>
-  </form>
-</dialog>
-</body>
+        <dialog id="setup" aria-labelledby="setup-title">
+            <form method="dialog">
+                <h2 id="setup-title">New game</h2>
+                <div id="position">
+                    <div id="preview" role="img"></div>
+                    <div id="position-side">
+                        <fieldset>
+                            <legend>To move</legend>
+                            <label
+                                ><input type="radio" name="turn" value="w" />
+                                White</label
+                            >
+                            <label
+                                ><input type="radio" name="turn" value="b" />
+                                Black</label
+                            >
+                        </fieldset>
+                        <button type="button" id="rotate">
+                            Wrong side at bottom
+                        </button>
+                    </div>
+                    <p id="position-note" aria-live="polite"></p>
+                </div>
+                <div class="elo" id="setup-elo"></div>
+                <fieldset>
+                    <legend>You play</legend>
+                    <label
+                        ><input type="radio" name="side" value="w" />
+                        White</label
+                    >
+                    <label
+                        ><input type="radio" name="side" value="b" />
+                        Black</label
+                    >
+                    <label id="random"
+                        ><input type="radio" name="side" value="r" />
+                        Random</label
+                    >
+                </fieldset>
+                <div class="row">
+                    <button value="start" id="start" class="primary">
+                        Start game
+                    </button>
+                    <button value="cancel" id="cancel" formnovalidate>
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </dialog>
+    </body>
 </html>
