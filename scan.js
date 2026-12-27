@@ -62,7 +62,6 @@ export function turnFromLastMove(placement, lastMove) {
 
 const size = (b) => (b.x1 - b.x0) * (b.y1 - b.y0);
 
-// Scans the tab in front, or `onlyTab` wherever it is.
 export async function scanPage(recent, onlyTab) {
   const tabId = onlyTab ?? await background('activeTab');
   const fresh = recent?.read && recent.tabId === tabId ? recent.read : null;
