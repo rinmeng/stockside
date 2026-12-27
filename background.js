@@ -31,6 +31,13 @@ async function capture() {
   }
 }
 
+// Unlike capture, this also works when the tab is not the one in front.
+async function captureTab(tabId) {
+  await attach(tabId);
+  const { data } = await chrome.debugger.sendCommand({ tabId }, 'Page.captureScreenshot', { format: 'png' });
+  return `data:image/png;base64,${data}`;
+}
+
 const running = async () => {
   const [doc] = await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] });
   return doc ? (doc.documentUrl.endsWith(AUTO) ? AUTO : HINTS) : null;
@@ -56,6 +63,9 @@ async function attach(tabId) {
     throw new Error(`Chrome would not let Stockside click on this page: ${e.message}`);
   }
   debugTab = tabId;
+  // Makes the page act as if it is in front, so its timers, drawing and clicks
+  // keep working while another tab or window is.
+  await chrome.debugger.sendCommand({ tabId }, 'Emulation.setFocusEmulationEnabled', { enabled: true });
 }
 async function detach() {
   if (debugTab === null) return;
@@ -92,6 +102,8 @@ async function clickPage(tabId, points) {
 const actions = {
   activeTab: async () => (await activeTab()).id,
   capture,
+  captureTab,
+  keepAwake: attach,
   readBoards: (tabId) => inject(tabId, readPageBoards).catch(() => null),
   boardMoved: (tabId, count, sig) => inject(tabId, waitInPage, [count, sig]).catch(() => true),
   isDrawn: (tabId) => inject(tabId, isDrawnInPage).catch(() => false),

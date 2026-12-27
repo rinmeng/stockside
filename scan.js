@@ -9,7 +9,10 @@ export async function background(action, ...args) {
   return value;
 }
 
-const capture = async () => createImageBitmap(await (await fetch(await background('capture'))).blob());
+const capture = async (tabId) => {
+  const picture = tabId === undefined ? background('capture') : background('captureTab', tabId);
+  return createImageBitmap(await (await fetch(await picture)).blob());
+};
 
 const SMALL = 64;
 function shrink(image, box) {
@@ -59,8 +62,9 @@ export function turnFromLastMove(placement, lastMove) {
 
 const size = (b) => (b.x1 - b.x0) * (b.y1 - b.y0);
 
-export async function scanPage(recent) {
-  const tabId = await background('activeTab');
+// Scans the tab in front, or `onlyTab` wherever it is.
+export async function scanPage(recent, onlyTab) {
+  const tabId = onlyTab ?? await background('activeTab');
   const fresh = recent?.read && recent.tabId === tabId ? recent.read : null;
   const { boards, count, sig } = fresh ?? await background('readBoards', tabId) ?? { boards: [], count: 0 };
 
@@ -81,7 +85,7 @@ export async function scanPage(recent) {
     };
   }
 
-  const image = recent?.image ?? await capture();
+  const image = recent?.image ?? await capture(onlyTab);
 
   recognizer ??= createRecognizer({
     modelUrl: url('chess-tiles-v2.onnx'),
